@@ -82,7 +82,11 @@
     "atpPass": "Pass",
     "atpFail": "Fail — re-clean",
     "atpFailHelp": "Tell your supervisor. Clean this area again from the foam step, then swab again.",
-    "saveFailed": "Could not save. Check signal and try again."
+    "saveFailed": "Could not save. Check signal and try again.",
+    "aiTranslated": "AI translation",
+    "translated": "Translated",
+    "showEnglish": "Show English",
+    "showTranslation": "Show my language"
   },
   "complete": {
     "title": "Task finished",

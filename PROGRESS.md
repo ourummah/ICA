@@ -163,6 +163,12 @@
 - **Deploy.** "Deploy anchor contract" GitHub Actions workflow (Base Sepolia only) and `docs/DEPLOY.md` section 6.
 - Tests: 98 unit tests (deterministic hashing, JCS against the verifier, Merkle proofs, contract bytecode, calldata holds only batch/root/count, PDF with QR), 215 database tests including 27 for the audit trail that anchor on a local Anvil chain (fee-bump replacement, failure after 5 attempts plus retry, alerts, standalone verifier PASS/FAIL), RLS for the 3 new tables, and the supervisor e2e checks the seals and verify page.
 
+### Phone and tablet polish, SSOP step translations (2026-12-03)
+
+- **Phone layout fixes** from a screenshot review at 390px and 820px: the admin menu wraps instead of hiding items off-screen; supervisor and admin screens have a Sign out button; the website header fits on one line on a phone ("ICA" short name, "Open the app" from 640px up); the admin task list shows "Not started"/"In progress" instead of raw status codes.
+- **SSOP steps in the cleaner's language** (SPEC F3 "in cleaner's language where translation exists, English fallback"). New `ssop_step_translations` table (RLS: site readers see, site admins write; audited). Admin SSOP page has a "Cleaner languages" panel with "Translate steps with AI" (server action → Claude, Tagalog and Bahasa Indonesia) and shows each translation labelled "AI-translated". The cleaner step screen shows the translation with an "AI translation" label and a "Show English" switch. The demo conveyor SSOP is seeded with example translations.
+- Tests: RLS coverage for the new table plus a write test (device, contractor and supervisor refused; cross-site and `en` rows refused), unit tests for the step translator.
+
 ## Next
 
 - Audit trail: Max sets up the anchor wallet, test ETH, contract and Vercel variables (`docs/DEPLOY.md` section 6). Base mainnet and OpenTimestamps come later.
@@ -230,12 +236,15 @@
 - **Base Sepolia only.** The mainnet switch needs a funded wallet, a mainnet contract and Max's go-ahead. The anchor key lives only in Vercel and GitHub secrets.
 - **Contract compiled with solc 0.8.38, optimizer 200 runs, EVM cancun.** A unit test checks the committed bytecode matches the source.
 - Anvil (`@foundry-rs/anvil`) is a dev dependency so database tests anchor on a real local chain. The build environment's proxy blocks `sepolia.base.org`, so nothing was sent to the real testnet from here.
+- **Only the active SSOP is translated.** Active steps can't change, so a translation never goes stale; a new version needs "Translate steps with AI" again. Re-running replaces AI rows but keeps any row marked `human`. Translations are presentation only: records, exceptions and the audit pack still use the English step.
+- **Demo step translations are unreviewed AI drafts**, like the tl/id UI strings, and are labelled as AI translations on screen.
 
 ## Known gaps
 
 - E2E tests share one seeded tenant per run, so `--repeat-each` fails on the second pass (tasks are already completed). Run `npm run seed` between repeated runs.
 - If inserting exceptions fails after the records were saved, the error is logged and those records get no exceptions (the device doesn't resend saved records).
-- Tagalog and Bahasa Indonesia UI strings are unreviewed drafts.
+- Tagalog and Bahasa Indonesia UI strings and the demo SSOP step translations are unreviewed drafts.
+- No screen yet for a person to correct a step translation (the table supports `source = human`).
 - AI photo flags are a stretch goal (SPEC S1, after M10) and are not built.
 - Audit trail: no OpenTimestamps second anchor yet; Supabase Storage has no object versioning or Object Lock for photo originals (they are never overwritten); the standalone verifier should be published as its own public repository.
 - WebP photos (only possible from desktop uploads) are listed by hash in the PDF without a thumbnail; the PDF library can't draw WebP.

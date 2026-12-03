@@ -82,7 +82,11 @@
     "atpPass": "Lulus",
     "atpFail": "Gagal — bersihkan ulang",
     "atpFailHelp": "Beri tahu supervisor Anda. Bersihkan area ini lagi mulai dari langkah busa, lalu swab lagi.",
-    "saveFailed": "Gagal menyimpan. Periksa sinyal dan coba lagi."
+    "saveFailed": "Gagal menyimpan. Periksa sinyal dan coba lagi.",
+    "aiTranslated": "Terjemahan AI",
+    "translated": "Diterjemahkan",
+    "showEnglish": "Tampilkan bahasa Inggris",
+    "showTranslation": "Tampilkan bahasa saya"
   },
   "complete": {
     "title": "Tugas selesai",

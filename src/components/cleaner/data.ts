@@ -99,7 +99,8 @@ async function fetchCleanerData(siteId: string): Promise<CleanerData> {
       `id, status, assigned_profile_id, reclean_of_task_id,
        equipment(name, photo_url, zones(name, risk_level, sort_order)),
        ssops(ssop_steps(id, step_no, step_type, title_en, instructions_en, icon, dilution, dwell_minutes,
-         photo_required, atp_required, atp_pass_max, chemicals(name)))`,
+         photo_required, atp_required, atp_pass_max, chemicals(name),
+         ssop_step_translations(language, title, instructions, source)))`,
     )
     .eq("shift_id", shift.id);
   if (error) throw error;
@@ -129,6 +130,11 @@ async function fetchCleanerData(siteId: string): Promise<CleanerData> {
         photoRequired: s.photo_required,
         atpRequired: s.atp_required,
         atpPassMax: s.atp_pass_max,
+        translations: Object.fromEntries(
+          s.ssop_step_translations
+            .filter((t) => t.language !== "en")
+            .map((t) => [t.language, { title: t.title, instructions: t.instructions, source: t.source }]),
+        ),
       })),
   }));
   // Re-cleans first: the supervisor is waiting on them.

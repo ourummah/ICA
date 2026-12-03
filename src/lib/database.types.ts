@@ -551,6 +551,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"ssop_step_translations": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": string,"instructions": string,"language": Database["public"]['Enums']["ui_language"],"site_id": string,"source": Database["public"]['Enums']["translation_source"],"ssop_step_id": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"instructions"?: string,"language": Database["public"]['Enums']["ui_language"],"site_id": string,"source"?: Database["public"]['Enums']["translation_source"],"ssop_step_id": string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"instructions"?: string,"language"?: Database["public"]['Enums']["ui_language"],"site_id"?: string,"source"?: Database["public"]['Enums']["translation_source"],"ssop_step_id"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ssop_step_translations_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ssop_step_translations_site_id_fkey"
+      columns: ["site_id"]
+isOneToOne: false
+      referencedRelation: "sites"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ssop_step_translations_ssop_step_id_site_id_fkey"
+      columns: ["ssop_step_id","site_id"]
+isOneToOne: false
+      referencedRelation: "ssop_steps"
+      referencedColumns: ["id","site_id"]
+    }
+                  ]
                 },"ssop_steps": {
                   Row: {
                     "atp_pass_max": number | null,"atp_required": boolean,"chemical_id": string | null,"created_at": string,"dilution": string | null,"dwell_minutes": number | null,"icon": string | null,"id": string,"instructions_en": string,"photo_required": boolean,"site_id": string,"ssop_id": string,"step_no": number,"step_type": Database["public"]['Enums']["step_type"],"title_en": string,"updated_at": string

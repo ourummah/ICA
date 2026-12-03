@@ -82,7 +82,11 @@
     "atpPass": "Pasado",
     "atpFail": "Bagsak — linisin ulit",
     "atpFailHelp": "Sabihan ang supervisor mo. Linisin ulit ang lugar na ito mula sa hakbang ng foam, saka mag-swab ulit.",
-    "saveFailed": "Hindi ma-save. Tingnan ang signal at subukan ulit."
+    "saveFailed": "Hindi ma-save. Tingnan ang signal at subukan ulit.",
+    "aiTranslated": "Isinalin ng AI",
+    "translated": "Isinalin",
+    "showEnglish": "Ipakita sa English",
+    "showTranslation": "Ipakita sa wika ko"
   },
   "complete": {
     "title": "Tapos ang gawain",
