@@ -69,6 +69,9 @@ interface StepSeed {
   dwell?: number;
   photo?: boolean;
   atpMax?: number;
+  /** Example AI translations [title, instructions] for the demo (labelled "AI-translated"). */
+  tl?: [string, string];
+  id?: [string, string];
 }
 
 /** SPEC.md section 9: the conveyor SSOP used in the demo script. */
@@ -76,6 +79,14 @@ const conveyorSteps: StepSeed[] = [
   {
     type: "prepare_isolate",
     title: "Isolate and lock out",
+    tl: [
+      "I-isolate at i-lock out",
+      "Patayin, i-isolate at i-lock out ang conveyor. Alisin ang lahat ng produkto at packaging. Takpan ang mga electrical box.",
+    ],
+    id: [
+      "Isolasi dan kunci",
+      "Matikan, isolasi dan kunci (lock out) konveyor. Singkirkan semua produk dan kemasan. Tutup kotak listrik.",
+    ],
     instructions:
       "Stop, isolate and lock out the conveyor. Remove all product and packaging. Cover electrical boxes.",
     photo: true,
@@ -83,37 +94,89 @@ const conveyorSteps: StepSeed[] = [
   {
     type: "dry_clean",
     title: "Dry clean",
+    tl: [
+      "Tuyong paglilinis",
+      "Kayurin at alisin ang lahat ng tirang karne at taba. Gumamit ng squeegee at scraper; wala pang tubig.",
+    ],
+    id: [
+      "Pembersihan kering",
+      "Kerok dan buang semua sisa daging dan lemak. Gunakan squeegee dan scraper; jangan pakai air dulu.",
+    ],
     instructions: "Scrape and remove all meat and fat scraps. Use a squeegee and scraper; no water yet.",
   },
   {
     type: "pre_rinse",
     title: "Pre-rinse",
+    tl: ["Unang banlaw", "Banlawan mula itaas pababa gamit ang maligamgam na tubig sa mahinang pressure."],
+    id: ["Bilas awal", "Bilas dari atas ke bawah dengan air hangat bertekanan rendah."],
     instructions: "Rinse top to bottom with warm water at low pressure.",
   },
   {
     type: "foam",
     title: "Apply foam",
+    tl: [
+      "Maglagay ng foam",
+      "Lagyan ng alkaline foam ang lahat ng surface, mula ibaba pataas, kasama ang ilalim at frame.",
+    ],
+    id: [
+      "Semprotkan busa",
+      "Semprotkan busa alkaline ke semua permukaan, dari bawah ke atas, termasuk bagian bawah dan rangka.",
+    ],
     instructions: "Apply alkaline foam to all surfaces, bottom to top, including underside and frame.",
     chemical: "alkaline",
     dilution: "Per label",
     photo: true,
   },
-  { type: "dwell", title: "Let foam work", instructions: "Leave foam on. Do not let it dry.", dwell: 15 },
-  { type: "scrub", title: "Scrub", instructions: "Scrub belt edges, rollers and hard-to-reach areas." },
+  {
+    type: "dwell",
+    title: "Let foam work",
+    tl: ["Hayaang gumana ang foam", "Iwanan ang foam. Huwag hayaang matuyo."],
+    id: ["Biarkan busa bekerja", "Biarkan busa menempel. Jangan sampai mengering."],
+    instructions: "Leave foam on. Do not let it dry.",
+    dwell: 15,
+  },
+  {
+    type: "scrub",
+    title: "Scrub",
+    tl: ["Kuskusin", "Kuskusin ang mga gilid ng belt, mga roller at mga lugar na mahirap abutin."],
+    id: ["Sikat", "Sikat tepi sabuk, rol, dan area yang sulit dijangkau."],
+    instructions: "Scrub belt edges, rollers and hard-to-reach areas.",
+  },
   {
     type: "rinse",
     title: "Rinse",
+    tl: [
+      "Banlawan",
+      "Banlawan mula itaas pababa hanggang walang matirang foam. Huwag mag-spray sa malinis nang lugar.",
+    ],
+    id: [
+      "Bilas",
+      "Bilas dari atas ke bawah sampai tidak ada busa tersisa. Jangan menyemprot ke area yang sudah bersih.",
+    ],
     instructions: "Rinse top to bottom until no foam remains. Don't spray onto clean areas.",
   },
   {
     type: "inspect",
     title: "Inspect",
+    tl: [
+      "Suriin",
+      "Suriin gamit ang flashlight: walang dumi, walang bakas ng taba. Kung marumi, ulitin mula sa hakbang 4.",
+    ],
+    id: [
+      "Periksa",
+      "Periksa dengan senter: tidak ada residu, tidak ada lapisan lemak. Jika kotor, ulangi dari langkah 4.",
+    ],
     instructions: "Check with a torch: no residue, no fat film. If dirty, repeat from step 4.",
     photo: true,
   },
   {
     type: "sanitise",
     title: "Sanitise",
+    tl: ["I-sanitise", "Maglagay ng sanitiser sa tamang timpla. Iwanan ayon sa contact time na nasa label."],
+    id: [
+      "Sanitasi",
+      "Gunakan sanitiser dengan konsentrasi yang benar. Biarkan selama waktu kontak sesuai label.",
+    ],
     instructions: "Apply sanitiser at the correct strength. Leave for contact time on label.",
     chemical: "quat",
     dilution: "Per label",
@@ -122,6 +185,8 @@ const conveyorSteps: StepSeed[] = [
   {
     type: "atp_check",
     title: "ATP swab",
+    tl: ["ATP swab", "I-swab ang surface ng belt at ilagay ang ATP reading."],
+    id: ["Usap ATP", "Usap permukaan sabuk dan masukkan hasil ATP."],
     instructions: "Swab belt surface and enter ATP reading.",
     atpMax: 150,
   },
@@ -525,7 +590,7 @@ export async function seedDemo(
         .single(),
       `ssop ${e.name}`,
     );
-    must(
+    const insertedSteps = must(
       await admin
         .from("ssop_steps")
         .insert(
@@ -545,9 +610,33 @@ export async function seedDemo(
             atp_pass_max: s.atpMax ?? null,
           })),
         )
-        .select("id"),
+        .select("id, step_no"),
       `steps ${e.name}`,
     );
+    const translations = insertedSteps.flatMap((row) => {
+      const seedStep = e.steps[row.step_no - 1];
+      return (["tl", "id"] as const).flatMap((language) => {
+        const t = seedStep?.[language];
+        return t
+          ? [
+              {
+                ssop_step_id: row.id,
+                site_id: site.id,
+                language,
+                title: t[0],
+                instructions: t[1],
+                source: "ai" as const,
+              },
+            ]
+          : [];
+      });
+    });
+    if (translations.length) {
+      must(
+        await admin.from("ssop_step_translations").insert(translations).select("id"),
+        `step translations ${e.name}`,
+      );
+    }
     must(
       await admin
         .from("ssops")

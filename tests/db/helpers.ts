@@ -109,6 +109,11 @@ export async function populateSite(
     [siteId, ssop.id, chemical.id],
   );
   await sql(`update ssops set status = 'active' where id = $1`, [ssop.id]);
+  await sql(
+    `insert into ssop_step_translations (site_id, ssop_step_id, language, title, instructions, source)
+     values ($1, $2, 'tl', 'Swab', 'I-swab ang surface', 'ai')`,
+    [siteId, step.id],
+  );
   const [shift] = await sql<{ id: string }>(
     `insert into shifts (site_id, shift_date, starts_at, ends_at)
      values ($1, current_date, now(), now() + interval '8 hours') returning id`,

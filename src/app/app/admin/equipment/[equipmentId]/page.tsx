@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Camera, FlaskConical, Timer, TestTube } from "lucide-react";
+import { ArrowDown, ArrowUp, Camera, FlaskConical, Languages, Timer, TestTube } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -10,7 +10,15 @@ import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/form";
 import { formatSiteTime, requireSiteAdmin } from "@/lib/admin/context";
 import { STEP_TYPES, STEP_TYPE_VALUES } from "@/lib/ssop/step-types";
 
-import { activateDraft, createDraft, deleteStep, importStepsCsv, moveStep, saveStep } from "../../actions";
+import {
+  activateDraft,
+  createDraft,
+  deleteStep,
+  importStepsCsv,
+  moveStep,
+  saveStep,
+  translateSsopSteps,
+} from "../../actions";
 import { DemoValuesNote } from "../../demo-note";
 
 interface Step {
@@ -25,6 +33,80 @@ interface Step {
   photo_required: boolean;
   atp_required: boolean;
   atp_pass_max: number | null;
+  ssop_step_translations?: StepTranslation[];
+}
+
+interface StepTranslation {
+  language: "en" | "tl" | "id";
+  title: string;
+  instructions: string;
+  source: "ai" | "human";
+}
+
+const CLEANER_LANGUAGES = [
+  { code: "tl", name: "Tagalog" },
+  { code: "id", name: "Bahasa Indonesia" },
+] as const;
+
+const sourceLabel = (s: StepTranslation["source"]) => (s === "ai" ? "AI-translated" : "Checked by a person");
+
+function StepTranslations({ step }: { step: Step }) {
+  const rows = CLEANER_LANGUAGES.map((l) => ({
+    ...l,
+    t: step.ssop_step_translations?.find((x) => x.language === l.code),
+  })).filter((r) => r.t);
+  if (!rows.length) return null;
+  return (
+    <details className="mt-2">
+      <summary className="cursor-pointer text-sm font-medium text-accent">
+        What cleaners see in their language
+      </summary>
+      <dl className="mt-2 flex flex-col gap-2 text-sm">
+        {rows.map(({ code, name, t }) => (
+          <div key={code} lang={code} className="rounded-md bg-muted/60 p-2">
+            <dt className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              {name} <Badge tone={t!.source === "ai" ? "accent" : "green"}>{sourceLabel(t!.source)}</Badge>
+            </dt>
+            <dd className="font-semibold">{t!.title}</dd>
+            {t!.instructions ? <dd className="text-muted-foreground">{t!.instructions}</dd> : null}
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
+function TranslationStatus({ steps, hidden }: { steps: Step[]; hidden: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3 rounded-md border border-border p-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="flex items-center gap-2 font-semibold">
+          <Languages className="size-4 text-accent" aria-hidden /> Cleaner languages
+        </h3>
+        <ActionForm action={translateSsopSteps} inlineStatus className="flex flex-wrap items-center gap-3">
+          {hidden}
+          <Button type="submit" variant="outline" size="sm">
+            Translate steps with AI
+          </Button>
+        </ActionForm>
+      </div>
+      <ul className="flex flex-col gap-1 text-sm">
+        {CLEANER_LANGUAGES.map((l) => {
+          const done = steps.filter((s) => s.ssop_step_translations?.some((t) => t.language === l.code));
+          return (
+            <li key={l.code}>
+              <span className="font-medium">{l.name}:</span> {done.length} of {steps.length} steps translated
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-xs text-muted-foreground">
+        Cleaners see the translation with an &quot;AI translation&quot; label and can switch back to the
+        English step at any time. The English step is never changed. Check translations with a fluent speaker
+        before relying on them.
+      </p>
+    </div>
+  );
 }
 
 function StepFields({ step, chemicals }: { step?: Step; chemicals: { id: string; name: string }[] }) {
@@ -135,7 +217,7 @@ async function Builder({ params }: { params: PageProps<"/app/admin/equipment/[eq
     ? await supabase
         .from("ssop_steps")
         .select(
-          "id, step_no, step_type, title_en, instructions_en, chemical_id, dilution, dwell_minutes, photo_required, atp_required, atp_pass_max",
+          "id, step_no, step_type, title_en, instructions_en, chemical_id, dilution, dwell_minutes, photo_required, atp_required, atp_pass_max, ssop_step_translations(language, title, instructions, source)",
         )
         .eq("ssop_id", shown.id)
         .order("step_no")
@@ -306,10 +388,12 @@ async function Builder({ params }: { params: PageProps<"/app/admin/equipment/[eq
               {active.approver?.display_name ? ` by ${active.approver.display_name}` : ""}
             </p>
           ) : null}
+          {active && steps?.length ? <TranslationStatus steps={steps} hidden={hidden} /> : null}
           <ol className="flex flex-col gap-2">
             {(steps ?? []).map((s) => (
               <li key={s.id} className="rounded-md border border-border p-3">
                 <StepSummary step={s} chemicalName={chemicalName(s.chemical_id)} />
+                <StepTranslations step={s} />
               </li>
             ))}
           </ol>

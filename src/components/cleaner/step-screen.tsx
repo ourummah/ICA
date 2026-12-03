@@ -1,7 +1,16 @@
 "use client";
 
-import { Ban, Camera, ChevronLeft, FlaskConical, StickyNote, Timer, TriangleAlert } from "lucide-react";
-import { useTranslations } from "next-intl";
+import {
+  Ban,
+  Camera,
+  ChevronLeft,
+  FlaskConical,
+  Languages,
+  StickyNote,
+  Timer,
+  TriangleAlert,
+} from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -49,6 +58,13 @@ export function StepScreen({
   onComplete: (r: StepResult) => void;
 }) {
   const t = useTranslations("step");
+  const locale = useLocale();
+  // Step text in the cleaner's language where a translation exists; English otherwise (SPEC F3).
+  const translation = locale === "tl" || locale === "id" ? step.translations?.[locale] : undefined;
+  const [showEnglish, setShowEnglish] = useState(false);
+  const inLanguage = !!translation && !showEnglish;
+  const title = inLanguage ? translation.title : step.title;
+  const instructions = inLanguage ? translation.instructions : step.instructions;
   const [startedAt] = useState(() => new Date().toISOString());
   const [photo, setPhoto] = useState<CapturedPhoto | null>(null);
   const [noteOpen, setNoteOpen] = useState(false);
@@ -111,7 +127,7 @@ export function StepScreen({
           onClick={() => setSkipOpen(false)}
           className="flex min-h-14 items-center gap-1 self-start text-lg font-medium text-accent"
         >
-          <ChevronLeft className="size-6" aria-hidden /> {step.title}
+          <ChevronLeft className="size-6" aria-hidden /> {title}
         </button>
         <h1 className="text-2xl font-bold text-primary">{t("cantDoTitle")}</h1>
         <ul className="flex flex-col gap-3">
@@ -154,11 +170,31 @@ export function StepScreen({
 
       <div className="flex items-start gap-4">
         <StepIcon name={step.icon} className="size-20 shrink-0 text-accent" />
-        <div>
-          <h1 className="text-3xl font-bold text-primary">{step.title}</h1>
-          {step.instructions ? <p className="mt-2 text-xl leading-relaxed">{step.instructions}</p> : null}
+        <div lang={inLanguage ? locale : "en"}>
+          <h1 className="text-3xl font-bold text-primary">{title}</h1>
+          {instructions ? <p className="mt-2 text-xl leading-relaxed">{instructions}</p> : null}
         </div>
       </div>
+      {translation ? (
+        <div className="-mt-2 flex flex-wrap items-center justify-between gap-2">
+          {inLanguage ? (
+            <span className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-lg text-muted-foreground">
+              <Languages className="size-5" aria-hidden />
+              {translation.source === "ai" ? t("aiTranslated") : t("translated")}
+            </span>
+          ) : (
+            <span />
+          )}
+          <button
+            type="button"
+            onClick={() => setShowEnglish((v) => !v)}
+            aria-pressed={showEnglish}
+            className="min-h-14 px-2 text-lg font-medium text-accent underline"
+          >
+            {showEnglish ? t("showTranslation") : t("showEnglish")}
+          </button>
+        </div>
+      ) : null}
 
       {step.chemicalName ? (
         <div className="flex items-center gap-3 rounded-xl border-4 border-accent bg-accent/10 p-4">

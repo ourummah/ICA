@@ -33,6 +33,7 @@ const SITE_SCOPED_TABLES = [
   "chemicals",
   "ssops",
   "ssop_steps",
+  "ssop_step_translations",
   "shifts",
   "tasks",
   "devices",
@@ -275,6 +276,43 @@ describe("writes are limited by role and site", () => {
       .from("zones")
       .insert({ site_id: siteA1.siteId, name: "Sneaky" });
     expect(error).not.toBeNull();
+  });
+
+  it("SSOP step translations: only the site's admin can write them, and only for its own steps", async () => {
+    const row = (stepId: string, siteId: string) => ({
+      ssop_step_id: stepId,
+      site_id: siteId,
+      language: "id" as const,
+      title: "Usap",
+      source: "ai" as const,
+    });
+    const ok = await users.adminA1.client
+      .from("ssop_step_translations")
+      .insert(row(siteA1.stepId, siteA1.siteId));
+    expect(ok.error).toBeNull();
+    for (const client of [users.deviceA1.client, users.contractorC.client, users.supervisorA.client]) {
+      const { error } = await client
+        .from("ssop_step_translations")
+        .upsert(row(siteA1.stepId, siteA1.siteId), { onConflict: "ssop_step_id,language" });
+      expect(error).not.toBeNull();
+    }
+    // Another site's step, or pointing A1's row at B1's step.
+    expect(
+      (await users.adminA1.client.from("ssop_step_translations").insert(row(siteB1.stepId, siteB1.siteId)))
+        .error,
+    ).not.toBeNull();
+    expect(
+      (await users.adminA1.client.from("ssop_step_translations").insert(row(siteB1.stepId, siteA1.siteId)))
+        .error,
+    ).not.toBeNull();
+    // English is never a "translation": the English step is the original.
+    expect(
+      (
+        await users.adminA1.client
+          .from("ssop_step_translations")
+          .insert({ ...row(siteA1.stepId, siteA1.siteId), language: "en" })
+      ).error,
+    ).not.toBeNull();
   });
 
   it("site admin cannot point a row at another site's parent (composite keys)", async () => {

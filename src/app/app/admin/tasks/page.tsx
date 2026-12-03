@@ -16,6 +16,14 @@ const statusTone = {
   verified: "green",
 } as const;
 
+const statusLabel = {
+  pending: "Not started",
+  in_progress: "In progress",
+  completed: "Completed",
+  reclean_required: "Re-clean needed",
+  verified: "Verified",
+} as const;
+
 async function Tasks() {
   const { supabase, site } = await requireSiteAdmin();
   const today = siteToday(site.timezone);
@@ -71,9 +79,7 @@ async function Tasks() {
                   <p className="font-medium">{e.name}</p>
                   <p className="flex items-center gap-2 text-sm text-muted-foreground">
                     {e.zones?.name}
-                    {task ? (
-                      <Badge tone={statusTone[task.status]}>{task.status.replace("_", " ")}</Badge>
-                    ) : null}
+                    {task ? <Badge tone={statusTone[task.status]}>{statusLabel[task.status]}</Badge> : null}
                     {!hasActive ? <Badge tone="amber">No active SSOP</Badge> : null}
                   </p>
                 </div>

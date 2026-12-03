@@ -31,6 +31,17 @@ export interface Step {
   photoRequired: boolean;
   atpRequired: boolean;
   atpPassMax: number | null;
+  /**
+   * Step text in the cleaner languages, where it exists (SPEC F3). Optional so steps cached
+   * before translations existed still load. The English title/instructions stay the original.
+   */
+  translations?: Partial<Record<Exclude<Locale, "en">, StepTranslation>>;
+}
+
+export interface StepTranslation {
+  title: string;
+  instructions: string;
+  source: Enums["translation_source"];
 }
 
 export interface Task {

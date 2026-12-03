@@ -17,6 +17,8 @@ import {
   staffSchema,
   zoneSchema,
 } from "@/lib/admin/schemas";
+import { getStepTranslator, STEP_LANGUAGES } from "@/lib/ai/ssop-translate";
+import { TranslationUnavailable } from "@/lib/ai/translate";
 import { DEFAULT_PREOP_ITEMS } from "@/lib/qa/defaults";
 import { parseSsopCsv } from "@/lib/ssop/csv";
 import { ssopStepSchema } from "@/lib/ssop/step-schema";
@@ -199,6 +201,75 @@ export async function activateDraft(_: ActionState, fd: FormData): Promise<Actio
   if (error) return { errors: [friendlyDbError(error)] };
   revalidateEquipment(equipmentId);
   return { ok: true, message: "SSOP activated. Earlier version retired and kept in history." };
+}
+
+/**
+ * AI-translates the active SSOP's steps into the cleaner languages (SPEC F3). Only the active
+ * version is translated: its steps can't change, so a translation never goes stale. The English
+ * step is untouched, rows are labelled source = 'ai', and supervisor-corrected rows are kept.
+ */
+export async function translateSsopSteps(_: ActionState, fd: FormData): Promise<ActionState> {
+  const { supabase, site, profileId } = await requireSiteAdmin();
+  const equipmentId = idSchema.parse(fd.get("equipment_id"));
+  const ssopId = idSchema.parse(fd.get("ssop_id"));
+  const { data: ssop } = await supabase
+    .from("ssops")
+    .select(
+      "status, ssop_steps(id, step_no, title_en, instructions_en, ssop_step_translations(language, source))",
+    )
+    .eq("id", ssopId)
+    .eq("site_id", site.id)
+    .maybeSingle();
+  if (!ssop) return { errors: ["SSOP not found."] };
+  if (ssop.status !== "active") return { errors: ["Only the active SSOP can be translated."] };
+  if (!ssop.ssop_steps.length) return { errors: ["This SSOP has no steps."] };
+
+  let translator: ReturnType<typeof getStepTranslator>;
+  try {
+    translator = getStepTranslator();
+  } catch (e) {
+    if (e instanceof TranslationUnavailable)
+      return {
+        errors: ["AI translation isn't set up yet. Add ANTHROPIC_API_KEY in Vercel, then try again."],
+      };
+    throw e;
+  }
+  const steps = [...ssop.ssop_steps].sort((a, b) => a.step_no - b.step_no);
+  const input = steps.map((s) => ({ stepNo: s.step_no, title: s.title_en, instructions: s.instructions_en }));
+  const byNo = new Map(steps.map((s) => [s.step_no, s]));
+  try {
+    for (const language of STEP_LANGUAGES) {
+      const out = await translator.translateSteps(input, language);
+      const rows = out
+        .map((t) => ({ t, step: byNo.get(t.stepNo)! }))
+        .filter(
+          ({ step }) =>
+            !step.ssop_step_translations.some((x) => x.language === language && x.source === "human"),
+        )
+        .map(({ t, step }) => ({
+          ssop_step_id: step.id,
+          site_id: site.id,
+          language,
+          title: t.title.slice(0, 200),
+          instructions: t.instructions.slice(0, 2000),
+          source: "ai" as const,
+          created_by: profileId,
+        }));
+      if (!rows.length) continue;
+      const { error } = await supabase
+        .from("ssop_step_translations")
+        .upsert(rows, { onConflict: "ssop_step_id,language" });
+      if (error) return { errors: [friendlyDbError(error)] };
+    }
+  } catch (e) {
+    console.error("SSOP translation failed", e);
+    return { errors: ["AI translation failed. Nothing was changed for the failed language; try again."] };
+  }
+  revalidateEquipment(equipmentId);
+  return {
+    ok: true,
+    message: "Steps translated into Tagalog and Bahasa Indonesia, labelled as AI translations.",
+  };
 }
 
 // ---------------------------------------------------------------------------
