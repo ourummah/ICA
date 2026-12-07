@@ -35,7 +35,7 @@ jobs:
       - name: Link project
         run: npx supabase link --project-ref "$SUPABASE_PROJECT_REF"
       - name: Apply migrations
-        run: npx supabase db push --remote --include-all
+        run: npx supabase db push --remote --include-all --yes
       - name: Load demo tenant
         if: ${{ inputs.seed }}
         env:
